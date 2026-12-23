@@ -1,0 +1,13 @@
+node_modules/
+.wrangler/
+.dev.vars*
+.env*
+!.env.example
+coverage/
+dist/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+worker-configuration.d.ts
+.sites-runtime/
+src/assets.generated.ts
