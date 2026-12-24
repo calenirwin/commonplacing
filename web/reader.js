@@ -1,18 +1,22 @@
 import { marked } from "marked";
+import { sourceForSave, connectorInfo } from "./notebook.js";
 import DOMPurify from "dompurify";
 import {
   LibraryBig,
-  BookOpen,
   Search,
-  PenLine,
+  SquarePen,
+  CircleEllipsis,
+  Plug,
+  Tags,
+  Quote,
+  Hash,
+  SlidersHorizontal,
   Plus,
   Ellipsis,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
   Bookmark,
-  List,
-  Layers,
   X,
   Check,
   Settings2,
@@ -24,21 +28,14 @@ import {
   History,
   BookPlus,
   Link2,
-  Sparkles,
   ImagePlus,
-  Notebook,
   Feather,
   FileText,
   Eye,
   ArrowUpRight,
   RotateCcw,
-  BookMarked,
-  MoreHorizontal,
   Copy,
   LogOut,
-  CircleHelp,
-  Maximize2,
-  Minimize2,
   Minus,
   ListFilter,
   Sun,
@@ -52,17 +49,20 @@ const esc = (v = "") =>
 const uuid = () => crypto.randomUUID();
 const icons = {
   LibraryBig,
-  BookOpen,
   Search,
-  PenLine,
+  SquarePen,
+  CircleEllipsis,
+  Plug,
+  Tags,
+  Quote,
+  Hash,
+  SlidersHorizontal,
   Plus,
   Ellipsis,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
   Bookmark,
-  List,
-  Layers,
   X,
   Check,
   Settings2,
@@ -74,21 +74,14 @@ const icons = {
   History,
   BookPlus,
   Link2,
-  Sparkles,
   ImagePlus,
-  Notebook,
   Feather,
   FileText,
   Eye,
   ArrowUpRight,
   RotateCcw,
-  BookMarked,
-  MoreHorizontal,
   Copy,
   LogOut,
-  CircleHelp,
-  Maximize2,
-  Minimize2,
   Minus,
   ListFilter,
   Sun,
@@ -169,12 +162,11 @@ const roman = (n) => {
   }
   return r;
 };
-const when = (date, weekday = false) =>
+const when = (date) =>
   new Date(date).toLocaleDateString("en-GB", {
     day: "numeric",
-    month: weekday ? "long" : "short",
+    month: "short",
     year: "numeric",
-    ...(weekday ? { weekday: "long" } : {}),
   });
 const shorten = (s, n = 75) => {
   const t = s
@@ -303,7 +295,7 @@ The pear tree is nearly bare now. I can see the neighbour’s kitchen through th
   body,
   excerpt: body,
   created_at: d + "T14:00:00Z",
-  bookmarked: prefs.get("sample-mark-" + i, false),
+  bookmarked: prefs.get("sample-mark-" + i, i === 1),
   sample: true,
 }));
 const specimen = {
@@ -320,12 +312,12 @@ let mode = "site",
   book,
   items = [],
   page = 1,
+  focusPage = 1,
   pages = [],
   turnSeq = 0,
   timer,
   dialogId = 0,
   dirty = false,
-  editor = false,
   followLatest = false;
 const single = matchMedia("(max-width: 820px), (max-aspect-ratio: 5/6)");
 const spread = () => (single.matches ? 1 : 2);
@@ -450,62 +442,54 @@ function style() {
   document.documentElement.style.setProperty("--size", size);
 }
 const header = () => `<header class="top">
- <button class="word" data-do="home"><img src="/mark.svg" width="35" height="35" alt="">Commonplacing</button>
- <span class="divider"></span>${btn("shelf", "LibraryBig", "Bookshelf", "nav shelfbtn")}
+ <button type="button" class="word" data-do="shelf" title="Bookshelf" aria-label="Commonplacing · Bookshelf"><img src="/wordmark.svg" alt="Commonplacing" width="184" height="37"></button>
  <div class="space"></div>
- ${btn("search", "Search", "Search", "nav find", 'aria-keyshortcuts="Meta+k Control+k"')}
- <button class="icon drafts" data-do="drafts" title="Drafts" aria-label="Drafts">${icon("Inbox", 20)}${shelf.drafts ? `<b>${shelf.drafts}</b>` : ""}</button>
- ${btn("new", "PenLine", "New entry", "primary new", "", 17)}
- ${btn("more", "Ellipsis", "More options", "icon more", "", 22)}
+ ${btn("search", "Search", "Search", "icon", 'aria-keyshortcuts="Meta+k Control+k"', 22)}
+ ${btn("more", "CircleEllipsis", shelf.drafts ? "More options · " + shelf.drafts + " drafts" : "More options", "icon more" + (shelf.drafts ? " pending" : ""), 'aria-haspopup="dialog"', 22)}
+ ${btn("new", "SquarePen", "New note", "icon new", 'aria-keyshortcuts="n"', 23)}
 </header>`;
+function ribbon(num) {
+  return `<button class="ribbon" data-do="bookmark" title="Remove bookmark" aria-label="Remove bookmark from page ${num}"></button>`;
+}
 function pageHtml(e, num, side) {
-  const left = side === "left";
+  const folio = `<button class="folio" data-do="go" title="Go to page" aria-label="Page ${num} · Go to page">${num}</button>`;
   if (!e) {
     const deleted = num <= book.pages;
-    return `<section class="leaf ${side} blank"><div class="invitation">${deleted ? icon("Feather", 26) : icon("PenLine", 26)}<h2>${deleted ? "This page is in the trash" : num === 1 ? "Your first page" : "A fresh page"}</h2>
-  ${deleted ? btn("trash-list", null, "View trash", "textbutton") : btn("new", null, "Write an entry", "textbutton")}${!deleted && num === 1 ? btn("guide", null, "Save with your agent", "textbutton") : ""}</div><span class="folio">${num}</span></section>`;
+    return `<section class="leaf ${side} blank" aria-label="Page ${num}">
+    ${
+      deleted
+        ? btn("trash-list", "Trash2", "View trash", "invitation")
+        : `<button class="blank-page" data-do="new" aria-label="Write on page ${num}">${num === 1 ? "Start writing…" : ""}</button>
+       ${num === 1 ? btn("guide", "Plug", "MCP connector", "intro-link", "", 16) : ""}`
+    }
+    ${num <= book.pages ? folio : ""}</section>`;
   }
   const bird = e.sample && num === 2;
-  const number = String(num);
-  const tags = e.topics
-    .map(
-      (t) =>
-        `<button type="button" data-do="topic" data-topic="${esc(t)}">#${esc(t)}</button>`,
-    )
-    .join("");
   return `<section aria-label="Page ${num}" class="leaf ${side} ${bird ? "bird" : ""}" data-id="${e.entry_id}">
-  <div class="date"><time datetime="${e.created_at}">${when(e.created_at, true)}</time><span></span>${e.sample ? "" : btn("details", "Ellipsis", "Page " + num + " options", "icon")}</div>
+  ${e.bookmarked ? ribbon(num) : ""}
+  <div class="date"><time datetime="${e.created_at}">${when(e.created_at)}</time>
+  ${btn("details", "Ellipsis", "Page " + num + " options", "icon")}</div>
   <div class="writing" tabindex="0" aria-label="Page ${num} text">
    ${bird ? `<figure><img draggable="false" alt="Ink sketch of a chickadee perched on a rose branch" src="/chickadee.webp"><figcaption>Black-capped chickadee</figcaption></figure>` : ""}
    ${e.image_id ? `<button data-do="enlarge" class="photo"><img src="/images/${e.image_id}" alt="Attached image"></button>` : ""}
    <div class="md ${e.kind === "quotation" ? "quote" : ""}">${markdown(e.body)}</div>${sourceLine(e.source)}
   </div>
-  <div class="tags">${tags}</div>
-  <div class="page-bottom">${e.sample ? "" : btn("edit", "Pencil", "Edit page " + num, "icon", "", 16)}
-   <span class="folio">${number}</span>
-   <button class="icon mark ${e.bookmarked ? "marked" : ""}" data-do="bookmark" title="${e.bookmarked ? "Remove bookmark" : "Bookmark page"}" aria-label="Bookmark page ${num}" aria-pressed="${e.bookmarked}">${icon("Bookmark", 18, e.bookmarked)}</button></div>
+  ${folio}
  </section>`;
 }
 function draw(dir = 0) {
   style();
-  const total = Math.max(1, book.pages),
-    end = Math.min(total, page + spread() - 1);
+  const end = Math.min(Math.max(1, book.pages), page + spread() - 1);
   app.innerHTML = `${header()}<main class="desk">
- <div class="volume-bar"><button class="volume-title" data-do="shelf">${!book.volume ? "" : `<small>Vol. ${roman(book.volume)}</small><i>·</i>`}${esc(book.title)} ${icon("ChevronDown", 16)}</button>${book.volume === 0 ? '<span class="sample">Sample book</span>' : ""}</div>
- <div class="stage">
-  ${btn("back", "ChevronLeft", "Previous page", "icon turn prev", page <= 1 ? "disabled" : "", 24)}
   <article class="binding ${book.cover} ${dir > 0 ? "nexting" : dir < 0 ? "backing" : ""}" aria-label="${esc(book.title)}">
-   <div class="ribbon"></div><div class="leaves ${book.paper}">${pages.map((e, i) => pageHtml(e, page + i, i ? "right" : "left")).join("")}</div>
+   <div class="leaves ${book.paper}">${pages.map((e, i) => pageHtml(e, page + i, i ? "right" : "left")).join("")}</div>
   </article>
-  ${btn("next", "ChevronRight", "Next page", "icon turn next", end >= total ? "disabled" : "", 24)}
- </div>
- <footer>
-  <div>${btn("index", "List", "Index", "nav", "", 20)}${btn("marks", "Bookmark", "Bookmarks", "icon", "", 18)}</div>
-  <div class="navpages">${btn("back", "ChevronLeft", "Previous", "icon compact", page <= 1 ? "disabled" : "")}
-  <button class="pager" data-do="go" title="Go to page" aria-live="polite">${!book.pages ? "Blank book" : `${page}${page !== end ? " – " + end : ""} <span>of ${total}</span>`}</button>
-  ${btn("next", "ChevronRight", "Next", "icon compact", end >= total ? "disabled" : "")}</div>
-  <div>${btn("paper", "Layers", "Paper", "nav", "", 18)}${btn("appearance", "Settings2", "Reading settings", "icon")}</div>
- </footer></main>`;
+  <nav class="page-nav" aria-label="Page navigation">
+   ${btn("back", "ChevronLeft", "Previous page", "icon turn", page <= 1 ? "disabled" : "", 22)}
+   <button class="volume-title" data-do="index" title="Contents" aria-label="Contents · ${esc(book.title)}"><span>${book.volume ? esc(book.title) : "Sample book"}</span>${icon("ChevronDown", 15)}</button>
+   ${btn("next", "ChevronRight", "Next page", "icon turn", end >= book.pages ? "disabled" : "", 22)}
+   <span class="sr-only" aria-live="polite">${book.pages ? `Page ${page}${end !== page ? " to " + end : ""} of ${book.pages}` : "Blank book"}</span>
+  </nav></main>`;
   app.setAttribute("aria-busy", "false");
 }
 async function openBook(n, pos, dir = 0, reload = false) {
@@ -537,6 +521,7 @@ async function openBook(n, pos, dir = 0, reload = false) {
   book = b;
   items = index;
   page = p;
+  focusPage = focus;
   pages = entries;
   followLatest = page + spread() - 1 >= book.pages;
   if (location.hash.startsWith("#book/"))
@@ -558,18 +543,18 @@ function turn(d) {
   return openBook(book.volume, page + d * spread(), d);
 }
 function close(force = false) {
+  if (!force && modal.querySelector("form[aria-busy=true]")) return false;
   if (dirty && !force && !confirm("Discard unsaved changes?")) return false;
   dirty = false;
-  editor = false;
   dialogId++;
   modal.close();
   modal.innerHTML = "";
   return true;
 }
 function sheet(title, body, cls = "") {
+  modal.removeAttribute("style");
   dialogId++;
   dirty = false;
-  editor = false;
   modal.className = cls;
   modal.innerHTML = `<div class="window"><div class="heading"><h2 id="heading">${esc(title)}</h2>${btn("close", "X", "Close")}</div>${body}<div role="alert" class="error"></div></div>`;
   modal.setAttribute("aria-labelledby", "heading");
@@ -581,19 +566,52 @@ function showError(e) {
   if (modal.open && $(".error")) $(".error").textContent = e.message;
   else toast(e.message || "Couldn’t open your book. Try again.");
 }
+function popover(title, body, anchor) {
+  sheet(title, body, "popover");
+  if (!anchor || !anchor.isConnected) return;
+  const rect = anchor.getBoundingClientRect();
+  const gap = 10;
+  const x = Math.max(
+    gap,
+    Math.min(
+      innerWidth - modal.offsetWidth - gap,
+      rect.right - modal.offsetWidth,
+    ),
+  );
+  const y = Math.max(
+    gap,
+    Math.min(innerHeight - modal.offsetHeight - gap, rect.bottom + 6),
+  );
+  modal.style.left = x + "px";
+  modal.style.top = y + "px";
+}
 function listItem(e, action = "jump") {
+  const text = e.excerpt || e.body;
+  const first = shorten(text, 90);
+  const excerpt = shorten(text.slice(text.indexOf("\n") + 1).trim(), 90);
+  const second =
+    text.includes("\n") && excerpt && first !== excerpt ? excerpt : "";
   return `<button class="result" data-do="${action}" data-id="${esc(e.entry_id)}" data-vol="${e.volume ?? book.volume}" data-page="${e.page}">
- <small>${e.volume ? "Vol. " + roman(e.volume) + " · " : ""}${when(e.created_at)} · ${cap(e.kind)}</small>
- <strong>${esc(shorten(e.excerpt || e.body))}</strong>${e.page ? `<span>${e.bookmarked ? icon("Bookmark", 14, true) : ""} ${e.page}</span>` : ""}</button>`;
+ <strong>${esc(first || second || cap(e.kind))}</strong>
+ <small>${when(e.created_at)} ${e.volume ? " · Vol. " + roman(e.volume) : ""}${first && second ? " · " + esc(second) : ""}</small>
+ ${e.page ? `<span>${e.bookmarked ? icon("Bookmark", 14, true) : ""} ${e.page}</span>` : ""}</button>`;
 }
 function index(marks = false, topic = null) {
-  const index = items.filter(
+  const entries = items.filter(
     (e) => (!marks || e.bookmarked) && (!topic || e.topics.includes(topic)),
   );
+  const counter = book.pages
+    ? `<button data-do="go" class="quiet counter">${icon("Hash", 15)}${page} / ${book.pages}</button>`
+    : "";
   sheet(
-    marks ? "Bookmarks" : topic ? "#" + topic : "Index",
-    `<p class="muted">${esc(book.title)} · ${index.length} ${index.length === 1 ? "entry" : "entries"}</p>
- <div class="results">${index.map((e) => listItem(e)).join("") || `<p>${marks ? "Use the ribbon icon on a page to mark your place." : "This book is empty."}</p>`}</div>`,
+    topic ? "#" + topic : book.title,
+    `<div class="contents-tools">
+    ${btn("shelf", "LibraryBig", "Bookshelf", "quiet")}
+    <div class="space"></div>${counter}
+    ${topic ? btn("index", "X", "Clear filter") : `<button class="icon" data-do="${marks ? "index" : "marks"}" title="Bookmarks" aria-label="Bookmarks" aria-pressed="${marks}">${icon("Bookmark", 19, marks)}</button>`}
+    </div>
+    <div class="results">${entries.map((e) => listItem(e)).join("") || (marks ? "<p>No bookmarks yet.</p>" : btn("new", "SquarePen", "New note", "menuitem"))}</div>`,
+    "contents",
   );
 }
 function shelfView() {
@@ -608,29 +626,25 @@ function shelfView() {
  <span>${v.volume === shelf.active ? "Current · " : ""}${v.pages} / ${v.capacity} pages</span></button>`,
       )
       .join("")}</div>
- <div class="bar">${book.volume ? btn("customize", "Pencil", "Edit book", "quiet") : ""}${btn("create", "Plus", "New book", "primary")}</div>`,
+ <div class="bar">${btn("sync", "RefreshCw", "Refresh books")}<div class="space"></div>${book.volume ? btn("customize", "Pencil", "Edit book", "quiet") : ""}${btn("create", "Plus", "New book", "primary")}</div>`,
     "wide bookshelf",
   );
 }
 function pattern(name, selected) {
   return `<button class="pattern ${selected === name ? "chosen" : ""}" type="button" data-do="set-paper" data-value="${name}" aria-pressed="${selected === name}"><i class="${name}"></i>${paperNames[name]}</button>`;
 }
-function paperDialog() {
-  sheet(
-    "Paper",
-    `<div class="patterns">${Object.keys(paperNames)
-      .map((k) => pattern(k, book.paper))
-      .join("")}</div>`,
-    "small",
-  );
-}
 function appearance() {
   sheet(
-    "Reading settings",
-    `<div class="setting"><span>Typeface</span><div class="segment">${["serif", "sans", "hand"].map((k, i) => `<button data-do="font" data-value="${k}" aria-pressed="${font === k}">${["Serif", "Sans", "Script"][i]}</button>`).join("")}</div></div>
+    "Appearance",
+    `<div class="patterns" role="group" aria-label="Paper">${Object.keys(
+      paperNames,
+    )
+      .map((k) => pattern(k, book.paper))
+      .join("")}</div>
+    <div class="setting"><span>Typeface</span><div class="segment">${["serif", "sans", "hand"].map((k, i) => `<button data-do="font" data-value="${k}" aria-pressed="${font === k}">${["Serif", "Sans", "Script"][i]}</button>`).join("")}</div></div>
  <div class="setting"><span>Text size</span><div class="segment">${btn("smaller", "Minus", "Smaller text")}<span>${Math.round(size * 100)}%</span>${btn("larger", "Plus", "Larger text")}</div></div>
- <div class="setting"><span>Desk</span><div class="segment"><button data-do="day" aria-pressed="${!dark}">${icon("Sun")} Day</button><button data-do="night" aria-pressed="${dark}">${icon("Moon")} Night</button></div></div>${btn("paper", "Layers", "Change paper", "menuitem")}`,
-    "small",
+ <div class="setting"><span>Theme</span><div class="segment"><button data-do="day" aria-label="Day" title="Day" aria-pressed="${!dark}">${icon("Sun")}</button><button data-do="night" aria-label="Night" title="Night" aria-pressed="${dark}">${icon("Moon")}</button></div></div>`,
+    "small appearance",
   );
 }
 function volumeForm(create) {
@@ -649,8 +663,8 @@ function volumeForm(create) {
        `<label title="${covers[k]}"><input type="radio" name="cover" value="${k}" aria-label="${covers[k]}" ${k === b.cover ? "checked" : ""}><i class="${k}">${icon("Check")}</i></label>`,
    )
    .join("")}</div></fieldset>
- ${!create && b.volume !== shelf.active ? '<label class="inline"><input type="checkbox" name="set_active"> Use for new agent captures</label>' : ""}
- <p class="muted">One entry fills one numbered page. When the current book fills, the next volume starts automatically.</p>
+ ${!create && b.volume !== shelf.active ? '<label class="inline"><input type="checkbox" name="set_active"> Receive new MCP notes</label>' : ""}
+ <p class="muted">A new volume opens when the last page fills.</p>
  <div class="bar">${btn("shelf", null, "Cancel", "quiet")}<button class="primary">${create ? "Create book" : "Save changes"}</button></div></form>`,
   );
 }
@@ -660,40 +674,119 @@ let editing,
   searchSeq = 0,
   rows = [],
   searchOffset = null;
+function panelButton(key, name, title, hasValue = false) {
+  return btn(
+    "panel",
+    name,
+    title,
+    "icon" + (hasValue ? " has-value" : ""),
+    `data-value="${key}" aria-controls="panel-${key}" aria-expanded="false"`,
+    21,
+  );
+}
+function editorPanel(key) {
+  const f = $("#write-form");
+  for (const panel of f.querySelectorAll(".edit-panel")) {
+    panel.hidden = panel.id !== "panel-" + key;
+  }
+  for (const b of f.querySelectorAll('[data-do="panel"]')) {
+    b.setAttribute("aria-expanded", b.dataset.value === key);
+  }
+  const panel = f.querySelector(".edit-panel:not([hidden])");
+  if (panel) {
+    panel
+      .querySelector("input,select:not(:disabled)")
+      ?.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "nearest" });
+  } else if (!f.elements.body.hidden) f.elements.body.focus();
+}
+// Keep the editor controls within reach when a phone keyboard covers the page.
+function fitEditor() {
+  const view = window.visualViewport;
+  if (!view || !modal.open || !modal.classList.contains("compose")) return;
+  modal.style.setProperty("--visible-height", view.height + "px");
+  modal.style.setProperty("--visible-top", view.offsetTop + "px");
+}
+window.visualViewport?.addEventListener("resize", fitEditor);
+window.visualViewport?.addEventListener("scroll", fitEditor);
 function edit(e = null) {
   editing = e;
   uploadId = e?.image_id ?? null;
   selectedFile = null;
   const s = e?.source ?? {};
-  const dest = book.volume || shelf.active;
+  const dest = e?.volume || book.volume || shelf.active;
+  const title = e
+    ? e.status === "draft"
+      ? "Edit draft"
+      : "Edit note"
+    : "New note";
+  const destination = e?.status === "draft" ? "Draft" : volumeOf(dest).title;
   sheet(
-    e
-      ? "Edit " + (e.status === "draft" ? "draft" : "page " + e.page)
-      : "New entry",
+    title,
     `<form id="write-form">
- <div class="pair"><label>Kind<select name="kind" ${e ? "disabled" : ""}>${opts(kinds, e?.kind)}</select></label>
- ${e ? `<label>Written by<select name="authorship">${opts(["user", "external", "agent"], e.authorship)}</select></label>` : `<label>Book<select name="volume">${shelf.volumes.map((v) => `<option value="${v.volume}" ${v.volume === dest ? "selected" : ""}>${roman(v.volume)} · ${esc(v.title)}</option>`).join("")}</select></label>`}</div>
- <div class="edittools"><span>Markdown</span>${btn("toggle-preview", "Eye", "Preview", "mini", "", 16)}</div>
- <textarea aria-label="Entry text" name="body" maxlength="16000" required autofocus placeholder="What do you want to keep?">${esc(e?.body || "")}</textarea>
- <div class="preview md" hidden></div>
- <label>Topics<input name="topics" value="${esc((e?.topics ?? []).join(", "))}" placeholder="Reading, walks, ideas"></label>
- <details ${e?.source || e?.kind === "quotation" ? "open" : ""}><summary>Source &amp; attribution</summary>
- <div class="pair"><label>Type<select name="source_type">${opts(sourceTypes, s.type || "book")}</select></label><label>Author or creator<input name="creator" maxlength="300" value="${esc(s.creator)}"></label></div>
- <div class="pair"><label>Source title<input name="title" maxlength="300" value="${esc(s.title)}"></label><label>Page or timestamp<input name="locator" maxlength="300" value="${esc(s.locator)}"></label></div>
- <label>Link<input type="url" name="url" maxlength="2048" value="${esc(s.url)}" placeholder="https://"></label>
- <label>Context<input name="context" maxlength="2000" value="${esc(s.context)}"></label></details>
- <div class="upload"><label>${icon("ImagePlus", 17)} <span id="file-label">${uploadId ? "Change image" : "Add image"}</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>${btn("remove-image", "X", "Remove image", "icon", uploadId ? "" : "hidden", 16)}</div>
- <div class="bar">${btn("close", null, "Cancel", "quiet")}<button class="primary">${e ? "Save revision" : "Save entry"}</button></div></form>`,
+     <div class="edithead">${btn("close", "X", "Cancel")}
+       ${
+         e || shelf.volumes.length === 1
+           ? `<span>${esc(destination)}</span><input type="hidden" name="volume" value="${dest}">`
+           : `<label class="destination"><select name="volume" aria-label="Book">${shelf.volumes.map((v) => `<option value="${v.volume}" ${v.volume === dest ? "selected" : ""}>${esc(v.title)}</option>`).join("")}</select></label>`
+       }
+       <button type="submit" class="done" title="Save note" aria-keyshortcuts="Meta+Enter Control+Enter">Done</button>
+     </div>
+     <textarea aria-label="Note text" name="body" maxlength="16000" autofocus placeholder="New note">${esc(e?.body || "")}</textarea>
+     <div class="preview md" hidden></div>
+     <div class="attachment" ${uploadId ? "" : "hidden"}>
+       <span id="file-label">${uploadId ? "Image attached" : ""}</span>${btn("remove-image", "X", "Remove image", "icon", "", 16)}
+     </div>
+     <div class="edittools">
+       <label class="icon upload" title="Attach image">${icon("ImagePlus", 21)}<input type="file" name="image" aria-label="Attach image" accept="image/jpeg,image/png,image/webp"></label>
+       ${panelButton("topics", "Tags", "Topics", e?.topics?.length)}
+       ${panelButton("source", "Quote", "Source", !!e?.source)}
+       ${panelButton("options", "SlidersHorizontal", "Note options")}
+       <div class="space"></div>
+       ${btn("toggle-preview", "Eye", "Preview Markdown", "icon", "", 21)}
+     </div>
+     <div hidden class="edit-panel" id="panel-topics">
+       <label>Topics<input name="topics" value="${esc((e?.topics ?? []).join(", "))}" placeholder="Reading, walks, ideas"></label>
+     </div>
+     <div hidden class="edit-panel" id="panel-options">
+       <div class="pair">
+       <label>Note type<select name="kind" ${e ? "disabled" : ""}>${opts(kinds, e?.kind)}</select></label>
+       ${e ? `<label>Written by<select name="authorship">${opts(["user", "external", "agent"], e.authorship)}</select></label>` : ""}
+       </div>
+     </div>
+     <div hidden class="edit-panel" id="panel-source">
+       <div class="pair"><label>Source<select name="source_type">${opts(sourceTypes, s.type || "book")}</select></label><label>Author or creator<input name="creator" maxlength="300" value="${esc(s.creator)}"></label></div>
+       <div class="pair"><label>Title<input name="title" maxlength="300" value="${esc(s.title)}"></label><label>Page or timestamp<input name="locator" maxlength="300" value="${esc(s.locator)}"></label></div>
+       <label>Link<input type="url" name="url" maxlength="2048" value="${esc(s.url)}" placeholder="https://"></label>
+       <label>Context<input name="context" maxlength="2000" value="${esc(s.context)}"></label>
+     </div>
+    </form>`,
     "compose",
   );
-  editor = true;
+  fitEditor();
   const f = $("#write-form");
   f.oninput = () => {
     dirty = true;
+    f.querySelector('[data-value="topics"]').classList.toggle(
+      "has-value",
+      !!f.elements.topics.value.trim(),
+    );
+    f.querySelector('[data-value="source"]').classList.toggle(
+      "has-value",
+      [...f.querySelectorAll("#panel-source input")].some((i) =>
+        i.value.trim(),
+      ),
+    );
   };
+  f.onkeydown = (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      f.requestSubmit(f.querySelector(".done"));
+    }
+  };
+  f.elements.url.oninvalid = () => editorPanel("source");
   f.elements.kind.onchange = () => {
-    if (f.elements.kind.value === "quotation")
-      f.querySelector("details").open = true;
+    if (f.elements.kind.value === "quotation") editorPanel("source");
   };
   f.elements.image.onchange = () => {
     const file = f.elements.image.files[0];
@@ -703,12 +796,15 @@ function edit(e = null) {
       showError(new Error("Choose a JPG, PNG or WebP under 5 MB."));
       return;
     }
+    dirty = true;
     selectedFile = file;
     $("#file-label").textContent = file.name;
-    modal.querySelector('[data-do="remove-image"]').hidden = false;
+    $(".attachment").hidden = false;
   };
 }
 async function saveEntry(f) {
+  // Done can also dismiss an untouched page. Don't record an empty revision.
+  if (!dirty) return close(true);
   const data = new FormData(f);
   const body = data.get("body");
   if (!body.trim()) throw Error("Write something before saving.");
@@ -727,18 +823,11 @@ async function saveEntry(f) {
       .map((k) => [k, data.get(k).trim()])
       .filter(([, v]) => v),
   );
-  const source =
-    Object.keys(fields).length ||
-    (editing?.source &&
-      !Object.keys(s).some((k) =>
-        ["title", "creator", "locator", "url", "context"].includes(k),
-      ))
-      ? {
-          type: data.get("source_type"),
-          ...fields,
-          attribution: editing?.source?.attribution ?? "user_supplied",
-        }
-      : null;
+  const source = sourceForSave(
+    editing?.source,
+    data.get("source_type"),
+    fields,
+  );
   if (selectedFile) {
     const res = await fetch("/api/image", {
       method: "POST",
@@ -785,9 +874,35 @@ async function saveEntry(f) {
     return;
   }
   await refresh(e.volume, e.page);
-  toast("Saved to volume " + roman(e.volume) + ", page " + e.page);
+  if (e.volume !== Number(data.get("volume")) && !editing)
+    toast("Saved to volume " + roman(e.volume));
+}
+function pageMenu(e, anchor) {
+  editing = e;
+  const topics = e.topics
+    .map(
+      (t) =>
+        `<button data-do="topic" data-topic="${esc(t)}">#${esc(t)}</button>`,
+    )
+    .join("");
+  popover(
+    "Page " + e.page,
+    `
+   ${e.sample ? "" : btn("edit-detail", "Pencil", "Edit note", "menuitem")}
+   ${btn("bookmark", "Bookmark", e.bookmarked ? "Remove bookmark" : "Bookmark", "menuitem")}
+   ${topics ? `<div class="tags">${topics}</div>` : ""}
+   ${
+     e.sample
+       ? ""
+       : `<hr>${btn("copy-page", "Copy", "Copy page link", "menuitem")}
+    ${btn("note-info", "Link2", "Links & history", "menuitem")}
+    <hr>${btn("remove", "Trash2", "Move to trash", "menuitem danger")}`
+   }`,
+    anchor,
+  );
 }
 async function details(e, history = false) {
+  const did = dialogId;
   const data = await api("read", {
       entry_id: e.entry_id,
       include_history: true,
@@ -803,6 +918,7 @@ async function details(e, history = false) {
       return `<div class="linked"><small>${esc(r.kind.replaceAll("_", " "))} ${esc(r.note ?? "")}</small>${listItem(other)}${btn("unlink", "X", "Remove link", "icon", `data-link="${r.id}"`, 15)}</div>`;
     }),
   );
+  if (did !== dialogId) return;
   editing = x;
   sheet(
     history ? "Revision history" : "Page " + x.page,
@@ -817,14 +933,15 @@ async function details(e, history = false) {
             "",
           )}${data.history_truncated ? "Showing the most recent 100 revisions." : ""}</div>`
       : `<p class="muted">${cap(e.kind)} · ${esc(x.authorship)} · ${when(x.created_at)}</p>
-  ${btn("edit-detail", "Pencil", "Edit entry", "menuitem")}${btn("history", "History", "Revision history (" + x.revision + ")", "menuitem")}
-  ${btn("copy-page", "Copy", "Copy page link", "menuitem")}${btn("connect", "Link2", "Link to another page", "menuitem")}${links.join("")}
-  ${btn("remove", "Trash2", "Move to trash", "menuitem danger")}`,
+  ${btn("history", "History", "Revision history (" + x.revision + ")", "menuitem")}
+  ${btn("connect", "Link2", "Link to another page", "menuitem")}${links.join("")}`,
   );
 }
 async function inbox(status, offset = 0) {
+  const did = dialogId;
   const drafts = status === "draft";
   const result = await api("search", { status, offset, limit: 10 });
+  if (did !== dialogId) return;
   rows = result.entries;
   sheet(
     drafts ? "Drafts" : "Trash",
@@ -838,7 +955,7 @@ async function inbox(status, offset = 0) {
  <div class="bar">${drafts ? btn("discard", "Trash2", "Discard", "icon danger") + btn("edit-draft", null, "Edit", "quiet") + btn("commit", null, "Save to book", "primary") : btn("restore", "RotateCcw", "Restore", "quiet")}</div></section>`,
         )
         .join("") ||
-      `<p>${drafts ? "No drafts to review. Ask your agent to capture a passage for review, and it will appear here." : "No pages in the trash."}</p>`
+      `<p>${drafts ? "No drafts to review." : "No pages in the trash."}</p>`
     }
  ${drafts && rows.length ? `<p class="muted">Saves to ${esc(volumeOf(shelf.active).title)}, volume ${roman(shelf.active)}.</p>` : ""}
  <div class="bar">${offset ? btn("inbox-page", "ChevronLeft", "Previous", "quiet", `data-status="${status}" data-offset="${offset - 10}"`) : ""}
@@ -850,20 +967,31 @@ function search(link = false) {
   linkSource = link ? editing : null;
   sheet(
     link ? "Link to another page" : "Search",
-    `<label class="searchbox">${icon("Search")}<input type="search" id="query" autocomplete="off" aria-label="Search entries" placeholder="Words, sources or topics…" autofocus></label>
- <div class="pair filters"><select aria-label="Filter by book" id="volume"><option value="">All my books</option>${shelf.volumes.map((v) => `<option value="${v.volume}">${roman(v.volume)} · ${esc(v.title)}</option>`).join("")}${!link ? '<option value="0">Sample book</option>' : ""}</select>
+    `<div class="search-row"><label class="searchbox">${icon("Search")}<input type="search" id="query" autocomplete="off" aria-label="Search notes" placeholder="Search notes" autofocus></label>
+ ${btn("filters", "ListFilter", "Filters", "icon", 'aria-controls="filters" aria-expanded="false"')}</div>
+ <div class="pair filters" id="filters" hidden><select aria-label="Filter by book" id="volume"><option value="">All my books</option>${shelf.volumes.map((v) => `<option value="${v.volume}">${roman(v.volume)} · ${esc(v.title)}</option>`).join("")}${!link ? '<option value="0">Sample book</option>' : ""}</select>
  <select id="kind" aria-label="Filter by kind"><option value="">All kinds</option>${opts(kinds)}</select></div>
  <div class="results" id="matches" aria-live="polite"></div>`,
   );
-  if (!link && book.volume === 0 && !shelf.volumes.some((v) => v.saved))
+  if (!link && book.volume === 0) {
     $("#volume").value = "0";
+    $("#query").placeholder = "Search sample book";
+  }
   $("#query").oninput = () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       if ($("#query")) find().catch(showError);
     }, 160);
   };
-  $("#kind").onchange = $("#volume").onchange = () => find().catch(showError);
+  $("#kind").onchange = $("#volume").onchange = () => {
+    $("#query").placeholder =
+      $("#volume").value === "0" ? "Search sample book" : "Search notes";
+    $('[data-do="filters"]').classList.toggle(
+      "has-value",
+      !!($("#kind").value || $("#volume").value),
+    );
+    find().catch(showError);
+  };
   return find();
 }
 async function find(offset = 0) {
@@ -899,26 +1027,46 @@ async function find(offset = 0) {
       "<p>No matching pages.</p>") +
     `<div class="bar">${offset ? btn("more-search", "ChevronLeft", "Previous", "quiet", `data-offset="${offset - 10}"`) : ""}${searchOffset != null ? btn("more-search", "ChevronRight", "More", "quiet", `data-offset="${searchOffset}"`) : ""}</div>`;
 }
-function more() {
-  sheet(
-    "Commonplacing",
-    `${btn("guide", "Sparkles", "Save with your agent", "menuitem")}${btn("shelf", "LibraryBig", "Bookshelf", "menuitem")}
- ${btn("drafts", "Inbox", "Drafts (" + shelf.drafts + ")", "menuitem")}${btn("trash-list", "Trash2", "Trash (" + shelf.trashed + ")", "menuitem")}
- ${btn("export", "Download", "Export my books", "menuitem")}${btn("sync", "RefreshCw", "Refresh books", "menuitem")}
- ${btn("sample", "BookOpen", "Open sample book", "menuitem")}
- ${mode === "oauth" ? btn("logout", "LogOut", "Sign out", "menuitem") : ""}`,
-    "small",
+function more(anchor) {
+  popover(
+    "More options",
+    `
+  ${btn("shelf", "LibraryBig", "Bookshelf", "menuitem")}
+  ${btn("appearance", "Settings2", "Appearance", "menuitem")}
+  <hr>
+  <button class="menuitem connector-link" data-do="guide">${icon("Plug")}<span>MCP connector<small>ChatGPT, Claude, Gemini</small></span></button>
+  ${btn("drafts", "Inbox", "Drafts" + (shelf.drafts ? " · " + shelf.drafts : ""), "menuitem")}
+  <hr>
+  ${btn("export", "Download", "Export books", "menuitem")}
+  ${shelf.trashed ? btn("trash-list", "Trash2", "Trash", "menuitem") : ""}
+  ${mode === "oauth" ? btn("logout", "LogOut", "Sign out", "menuitem") : ""}`,
+    anchor,
   );
 }
 function guide() {
+  const { description, clients, endpoint } = connectorInfo(
+    mode,
+    location.origin,
+  );
+  const external = (url, label) =>
+    `<a href="${esc(url)}" rel="noopener noreferrer" target="_blank">${esc(label)} ${icon("ArrowUpRight", 14)}</a>`;
   sheet(
-    "Save with your agent",
-    `<p>${mode === "site" ? "Choose Commonplacing in ChatGPT or Codex. If needed, open Plugins, then Personal, then Created by you to connect." : mode === "local" ? "Use the local MCP address with the bearer token in your project’s .wrangler/commonplacing/mcp-token file." : "Connect your MCP client to this address with OAuth and sign in with the same Google account."}</p>
- ${mode === "site" ? "" : `<code>${esc(location.origin)}/mcp</code>`}
- <p>Your current book is <b>${esc(volumeOf(shelf.active).title)}</b>. Try asking</p>
- <blockquote>Save this observation to Commonplacing exactly as written. “The first snow caught in the cracks between the paving stones.” Tag it winter.</blockquote>
- <p>Ask for drafts if you want to review a conversation first. Approve individual entries in your inbox. Each successful save returns a volume and page.</p>
- <div class="bar">${btn("drafts", "Inbox", "Review drafts", "quiet")}${btn("sync", "RefreshCw", "Refresh", "primary")}</div>`,
+    "MCP connector",
+    `<p class="muted">${esc(description)}</p>
+    ${endpoint ? `<div class="endpoint"><code>${esc(endpoint)}</code>${btn("copy-server", "Copy", "Copy server URL")}</div>` : ""}
+    ${clients
+      .map(
+        (
+          { name, steps, help, setup },
+          i,
+        ) => `<details name="client" ${i === 0 ? "open" : ""}>
+      <summary>${esc(name)}${icon("ChevronDown", 17)}</summary>
+      ${setup ? `<p>${external(setup, "Set up a separate server")} first. It has its own books and MCP URL.</p>` : ""}
+      <p>${esc(steps)} ${help ? external(help, name + " help") : ""}</p>
+    </details>`,
+      )
+      .join("")}`,
+    "connector small",
   );
 }
 async function exportBook(format) {
@@ -999,11 +1147,22 @@ async function action(b) {
   switch (a) {
     case "close":
       return close();
-    case "home":
-      close();
-      return openBook(shelf.active);
     case "more":
-      return more();
+      return more(b);
+    case "copy-server": {
+      const { endpoint } = connectorInfo(mode, location.origin);
+      if (!endpoint) return;
+      await navigator.clipboard.writeText(endpoint);
+      b.innerHTML = icon("Check");
+      b.title = "Copied";
+      return;
+    }
+    case "filters": {
+      const filters = $("#filters");
+      filters.hidden = !filters.hidden;
+      b.setAttribute("aria-expanded", !filters.hidden);
+      return;
+    }
     case "guide":
       return guide();
     case "index":
@@ -1014,9 +1173,6 @@ async function action(b) {
       return index(false, b.dataset.topic);
     case "shelf":
       return shelfView();
-    case "sample":
-      close();
-      return openBook(0, 1);
     case "open-book":
       close();
       return openBook(vol);
@@ -1024,8 +1180,6 @@ async function action(b) {
       return volumeForm(false);
     case "create":
       return volumeForm(true);
-    case "paper":
-      return paperDialog();
     case "appearance":
       return appearance();
     case "day":
@@ -1052,6 +1206,9 @@ async function action(b) {
       style();
       return appearance();
     case "set-paper": {
+      if (book.paper === val) return close();
+      const selected = book,
+        did = dialogId;
       if (book.volume)
         await write("edit_volume", { volume: book.volume, paper: val });
       else {
@@ -1061,9 +1218,10 @@ async function action(b) {
           volumeOf(shelf.active).paper = val;
         }
       }
-      book.paper = val;
-      close();
-      draw();
+      if (book === selected)
+        app.querySelector(".leaves").classList.replace(selected.paper, val);
+      selected.paper = val;
+      if (did === dialogId) close();
       return;
     }
     case "next":
@@ -1087,16 +1245,18 @@ async function action(b) {
       );
     case "new":
       return edit();
-    case "edit":
-      return edit(current);
     case "edit-detail":
       return edit(editing);
     case "edit-draft":
       return edit(r);
+    case "panel":
+      return editorPanel(
+        b.getAttribute("aria-expanded") === "true" ? null : val,
+      );
     case "remove-image":
       $("#write-form").elements.image.value = "";
-      $("#file-label").textContent = "Add image";
-      b.hidden = true;
+      $("#file-label").textContent = "";
+      $(".attachment").hidden = true;
       selectedFile = null;
       uploadId = null;
       dirty = true;
@@ -1104,27 +1264,20 @@ async function action(b) {
     case "toggle-preview": {
       const t = $("#write-form textarea"),
         pane = $(".preview");
-      if (!t.hidden) {
-        pane.innerHTML = markdown(t.value);
-        t.hidden = true;
-        pane.hidden = false;
-        t.required = false;
-        b.innerHTML = icon("Pencil", 16) + " Edit";
-        b.setAttribute("aria-label", "Edit");
-        b.title = "Edit";
-      } else {
-        pane.hidden = true;
-        t.hidden = false;
-        t.required = true;
-        t.focus();
-        b.innerHTML = icon("Eye", 16) + " Preview";
-        b.setAttribute("aria-label", "Preview");
-        b.title = "Preview";
-      }
+      const preview = !t.hidden;
+      pane.innerHTML = preview ? markdown(t.value) : "";
+      t.hidden = preview;
+      pane.hidden = !preview;
+      b.innerHTML = icon(preview ? "Pencil" : "Eye", 21);
+      b.title = preview ? "Edit Markdown" : "Preview Markdown";
+      b.setAttribute("aria-label", b.title);
+      if (!preview) t.focus();
       return;
     }
     case "details":
-      return details(current);
+      return pageMenu(current, b);
+    case "note-info":
+      return details(editing);
     case "history":
       return details(editing, true);
     case "search":
@@ -1153,19 +1306,23 @@ async function action(b) {
       await write("unlink", { relationship_id: b.dataset.link });
       return details(editing);
     case "bookmark": {
-      const state = !current.bookmarked;
-      if (current.sample) prefs.set("sample-mark-" + (current.page - 1), state);
+      const target = current ?? editing,
+        state = !target.bookmarked;
+      if (target.sample) prefs.set("sample-mark-" + (target.page - 1), state);
       else
         await write("bookmark", {
-          entry_id: current.entry_id,
+          entry_id: target.entry_id,
           bookmarked: state,
         });
-      current.bookmarked = state;
-      items.find((e) => e.entry_id === current.entry_id).bookmarked = state;
-      b.classList.toggle("marked", state);
-      b.setAttribute("aria-pressed", state);
-      b.title = state ? "Remove bookmark" : "Bookmark page";
-      b.innerHTML = icon("Bookmark", 18, state);
+      target.bookmarked = state;
+      const item = items.find((e) => e.entry_id === target.entry_id);
+      if (item) item.bookmarked = state;
+      if (modal.contains(b)) close();
+      const leaf = [...app.querySelectorAll(".leaf")].find(
+        (el) => el.dataset.id === target.entry_id,
+      );
+      if (state) leaf?.insertAdjacentHTML("afterbegin", ribbon(target.page));
+      else leaf?.querySelector(".ribbon")?.remove();
       toast(state ? "Bookmark added" : "Bookmark removed");
       return;
     }
@@ -1234,10 +1391,10 @@ async function action(b) {
   }
 }
 async function submit(f) {
-  const data = new FormData(f);
   if (f.id === "write-form") return saveEntry(f);
+  const data = new FormData(f);
   if (f.id === "goto") {
-    close();
+    close(true);
     return openBook(book.volume, Number(data.get("page")));
   }
   if (f.id === "book-form") {
@@ -1277,11 +1434,33 @@ async function busy(b, fn) {
 }
 document.addEventListener("click", (event) => {
   const b = event.target.closest("[data-do]");
-  if (b && !b.disabled) busy(b, () => action(b));
+  if (b && !b.disabled) return busy(b, () => action(b));
+  // Let readers select text, scroll, and follow links without entering edit mode.
+  const body = event.target.closest(".writing .md");
+  if (
+    !body ||
+    !book.volume ||
+    modal.open ||
+    event.target.closest("a, button, input") ||
+    !getSelection()?.isCollapsed
+  )
+    return;
+  const entry = pages.find(
+    (e) => e?.entry_id === body.closest(".leaf").dataset.id,
+  );
+  if (entry) edit(entry);
 });
 modal.addEventListener("submit", (event) => {
   event.preventDefault();
-  busy(event.submitter ?? event.target, () => submit(event.target));
+  const form = event.target;
+  busy(form, async () => {
+    form.inert = true;
+    try {
+      await submit(form);
+    } finally {
+      form.inert = false;
+    }
+  });
 });
 modal.addEventListener("cancel", (event) => {
   event.preventDefault();
@@ -1340,7 +1519,7 @@ app.addEventListener(
   { passive: true },
 );
 single.addEventListener("change", () => {
-  if (book) openBook(book.volume, page).catch(showError);
+  if (book) openBook(book.volume, focusPage).catch(showError);
 });
 let polling = false;
 async function sync() {
@@ -1407,7 +1586,7 @@ async function boot() {
     else await openBook(v);
   } catch (error) {
     const unauth = error.status === 401;
-    app.innerHTML = `<main class="lock"><img src="/mark.svg" width="54" alt=""><h1>Commonplacing</h1><p>${esc(error.message)}</p>${unauth ? `<a class="primary" target="_top" href="${location.hostname.endsWith(".chatgpt.site") ? "/signin-with-chatgpt?return_to=%2F" : "/login"}">Sign in</a>` : btn("retry", "RefreshCw", "Try again", "primary")}</main>`;
+    app.innerHTML = `<main class="lock"><h1><img src="/wordmark.svg" width="236" alt="Commonplacing"></h1><p>${esc(error.message)}</p>${unauth ? `<a class="primary" target="_top" href="${location.hostname.endsWith(".chatgpt.site") ? "/signin-with-chatgpt?return_to=%2F" : "/login"}">Sign in</a>` : btn("retry", "RefreshCw", "Try again", "primary")}</main>`;
   }
 }
 boot();

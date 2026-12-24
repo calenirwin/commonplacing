@@ -4,21 +4,14 @@ Keep a private book of passages, questions and observations. Save a thought from
 
 ## Use your book
 
-The illustrated *Field Notes* sample stays separate from personal entries. Choose **New entry** or ask a connected agent to save an observation. The first save goes to page 1 of your own book.
+Tap the pen or press `N` to start a note. Choose **Done** or press `Cmd/Ctrl + Enter` to save. The illustrated *Field Notes* sample stays separate. Your first note opens on page 1 of your own book.
 
-> Save this exact observation in Commonplacing and give me the page link. “I remember where a sentence was on the page long after I’ve forgotten its words.” Tag it reading.
-
-> Stage the passage on page 42 and my response as two drafts. Show me both before saving.
-
-> Find my notes on memory. Include the source of each quotation, then show me how my thinking has changed.
-
-Use **Bookshelf** to start a volume, reopen a book or edit the open book. A volume holds 96 pages by default. Each saved entry has its own page, and long entries scroll. Saving into a full current volume starts a continuation. Set a different default for agent captures under **Edit book**.
-
-- Turn pages with the side controls, arrow keys or a swipe. Select the page counter to jump.
-- Press `N` to write. Use `/` or `Cmd/Ctrl + K` to search. The index, bookmarks and topic labels open lists of pages.
-- Use Markdown for headings, quotes, links, lists and checkboxes. Wrap words in `==double equals==` to highlight them. Add one JPG, PNG or WebP of up to 5 MB per revision in the editor.
-- Choose plain, dotted, ruled or grid paper. Type size, typeface, reading position and desk lighting are device preferences.
-- Use the page menu for revision history, links and recoverable trash. Open the main menu to download Markdown, JSON or a ZIP with text, metadata and images.
+- **Read** with the arrows or swipe. Tap the book title for the chronological list and bookmarks. Tap a page number to jump.
+- **Find** a note with the magnifying glass, `/` or `Cmd/Ctrl + K`. Use the filter icon to narrow the results.
+- **Edit** by tapping a note. The editor toolbar opens photos, topics, source, note type and Markdown preview. Use `==double equals==` for highlights. Each note can include one JPG, PNG or WebP up to 5 MB.
+- **Bookmark** from the page menu. A ribbon marks the page. That menu also has topic links, a private link to the page, revision history and trash.
+- **Organize** by tapping the wordmark to open the bookshelf. A book holds 96 pages by default. Long notes scroll within their page. A full current book continues in a new volume.
+- **Customize** under **More → Appearance**. Choose the paper, typeface, text size and theme. **More** also opens drafts, exports and the MCP connector.
 
 ## Run locally
 
@@ -41,9 +34,17 @@ This type-checks the Worker code, builds the reader, dry-runs both Wrangler bund
 
 ## Hosted connections
 
-The private ChatGPT Site uses its own Commonplacing plugin. Select it in ChatGPT or Codex. If needed, find it in **Plugins → Personal → Created by you** and install or connect. Try asking for the shelf before saving. A new chat may be necessary to refresh tools. The plugin handles authentication through the Site.
+Open **More → MCP connector** and choose a client. In the private ChatGPT Site, select Commonplacing in ChatGPT Plugins or Codex. If needed, find it under **Plugins → Personal → Created by you**. Ask “Show me my Commonplacing books” to test the connection.
 
-An independent Cloudflare Worker can support other OAuth clients. See [deployment and architecture](docs/ARCHITECTURE.md) for the separate trust boundaries. Publishing the code to GitHub does not expose the hosted database or automatically update the running Site.
+A separate [Cloudflare deployment](docs/ARCHITECTURE.md#separate-cloudflare-account) supplies an HTTPS MCP URL for [ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt), [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) and [Gemini](https://support.google.com/gemini/answer/17209137). Copy the URL from that deployment’s MCP connector panel. Sign in with the same Google account for the reader and each client. This deployment has its own books. The private Site and local development instance each keep separate data.
+
+Example requests for a connected client
+
+> Save this exact observation in Commonplacing and give me the page link. “I remember where a sentence was on the page long after I’ve forgotten its words.” Tag it reading.
+
+> Stage the passage on page 42 and my response as two drafts. Show me both before saving.
+
+> Find my notes on memory. Include the source of each quotation, then show me how my thinking has changed.
 
 ## MCP operations
 

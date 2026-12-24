@@ -95,6 +95,8 @@ test("Sites discovery, valid tool schemas, restrictions on user data and browser
     "/paper.css",
     "/reader.js",
     "/chickadee.webp",
+    "/wordmark.svg",
+    "/mark.svg",
     "/book.woff2",
   ]) {
     const r = await dispatch(file);
