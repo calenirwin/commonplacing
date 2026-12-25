@@ -15,13 +15,13 @@ export function sourceForSave(previous, type, fields) {
 // Only an independently hosted OAuth deployment has a connector URL suitable
 // for remote clients. The managed Site and loopback books have separate storage.
 export function connectorInfo(mode, origin) {
-  const hosted = mode === "oauth";
+  const hosted = mode === "oauth" || mode === "preview";
   const setup =
     "https://github.com/calenirwin/commonplacing/blob/main/docs/ARCHITECTURE.md#separate-cloudflare-account";
   const remote = [
     [
       "ChatGPT",
-      "In Plugins, choose Add custom MCP server. Use the server URL and OAuth.",
+      "In Plugins, choose + → Add custom MCP server. Paste the URL and choose OAuth. Select all permissions for all 18 tools.",
       "https://developers.openai.com/plugins/deploy/connect-chatgpt",
     ],
     [

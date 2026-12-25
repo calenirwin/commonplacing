@@ -9,7 +9,7 @@ The hosted runtime uses Cloudflare D1 for SQLite records and R2 for private imag
 | Entry point | Identity boundary | Use |
 | --- | --- | --- |
 | `src/index.ts` | Site gateway supplies the verified site-scoped user ID | Private Site only |
-| `src/cloudflare.ts` | Google OpenID Connect for the browser and delegated OAuth for MCP | Separate, self-managed Worker |
+| `src/cloudflare.ts` | Cloudflare Access or Google OpenID Connect for identity, delegated OAuth for MCP | Separate, self-managed Worker |
 | `src/local.ts` | Loopback reader, random local MCP bearer token | Development |
 | `src/test-worker.ts` | Synthetic test identities | Isolated test bundle only |
 
@@ -37,16 +37,34 @@ The server supports stateless JSON-RPC discovery, listing and calling at `POST /
 
 ## Separate Cloudflare account
 
-These steps are optional for a self-managed instance. They do not transfer notes from a managed Site. You will need an account, an HTTPS hostname and a Google web OAuth client.
+The standalone Worker uses one HTTPS origin for the reader, the authorization server and the MCP resource. It has its own records. Deploy only `src/cloudflare.ts` to that origin.
 
 1. Run `npm ci`, `npm run check` and `npx wrangler login`.
-2. Create a D1 database, an R2 bucket with public access disabled, and a KV namespace for OAuth. Set the corresponding identifiers in a private copy of `wrangler.jsonc`. The sample names are `commonplacing` and `commonplacing-images`. Keep `main` set to `src/cloudflare.ts`.
-3. Configure the intended hostname or your workers.dev route and set `MCP_URL` to that exact HTTPS origin plus `/mcp`. Register that origin plus `/callback` as the Google callback. Restrict sign-in to your intended test users during staging.
-4. Run `npx wrangler d1 migrations apply DB --remote`. Build the assets with `npm run build`. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` into Wrangler secrets. Never put them in the source.
-5. Deploy using `npx wrangler deploy`. Check sign-in, logout, consent, registration, discovery, token renewal and revocation on the real host before relying on it. The automated checks cover missing configuration, discovery and unauthorized access. They do not contact Google.
+2. Create a D1 database, a private R2 bucket and an OAuth KV namespace. Set the corresponding identifiers in a private copy of `wrangler.jsonc`. Keep the Worker name aligned with the intended hostname. Use `workers_dev: true` for a workers.dev deployment. Keep preview URLs disabled. Set `MCP_URL` to the exact HTTPS origin plus `/mcp`.
+3. Run `npx wrangler d1 migrations apply DB --remote` and `npm run build`. If using a separate configuration file, specify it with `--config` for each Wrangler command.
+4. Choose an identity provider below. Supply secrets through Worker bindings. Keep identity details, credentials, browser cookies, consent handles and tokens out of Git and request logs. Deploy with `npx wrangler deploy` after building. Missing identity configuration returns 503.
+5. Check the live host. The public sample uses local example text and the signed-out session mode `preview`. Private API and image requests require a reader session. An unauthenticated MCP request should return 401 with a bearer challenge. The protected resource metadata at `/.well-known/oauth-protected-resource/mcp` names the exact resource, and `/.well-known/oauth-authorization-server` advertises PKCE, dynamic registration and client metadata documents.
 
-The browser and MCP adapters derive the same account key from Google's verified subject. Browser sessions use a secure HTTP-only cookie and a time-limited server-side record. Agent grants use the Workers OAuth provider with separate permissions for reading, drafts, writing, trash and export. No operator access reviews, rate limits for public onboarding, or account deletion workflow are supplied. Keep this instance private until those policies are in place.
+### Cloudflare Access for one owner
+
+Create a hostname-based, self-hosted Access application for **only** `<worker-host>/login`. Allow the owner’s exact email and select the Cloudflare identity provider. Leave the rest of the host reachable for OAuth discovery and transport. Set these Worker secrets.
+
+| Binding | Value |
+| --- | --- |
+| `ACCESS_ISSUER` | Team origin such as `https://your-team.cloudflareaccess.com`, without a trailing slash |
+| `ACCESS_AUD` | The Access application's audience tag |
+| `OWNER_EMAIL` | The email allowed in the Access policy |
+
+The Worker verifies the signed Access assertion, issuer, audience, expiry, subject and owner email on every login. A partial configuration fails closed. Reader links retain the requested volume and page through sign-in. The reader and OAuth grants use the same Access subject. The reader holds a secure HTTP-only cookie with a seven-day server-side session. An MCP approval is bound to a short-lived browser transaction. The Worker validates its cookie and state after the sign-in redirect before completing the code flow. A consent form submitted from a different origin is rejected.
+
+### Google OpenID Connect
+
+For the alternative Google flow, leave all three Access settings unset and remove any Access rule on `/login`. Register the origin plus `/callback` as the callback, restrict the intended users on Google's side and supply `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. An identity-provider change creates a different shelf because the account key includes the verified provider and subject.
+
+### Client permissions
+
+Reading is required. Drafts, writing, export, trash and ongoing access are separate choices. Only granted tools appear during discovery. Refresh tokens require `offline_access`. The reader can list and revoke its owner's grants. A browser logout leaves separate MCP grants intact. The software has no public onboarding controls or permanent account deletion workflow.
 
 ## Verification
 
-`npm run check` covers both transport adapters, scoped discovery, cross-account isolation, missing credentials, origin validation, idempotency, concurrent writes, lost responses, rollback, partial selection, full-text retrieval, history, page rollover, bookmarks, trash and restore, stable export pagination, upload ownership and persistence across local runtime restarts. Tests use synthetic data and never modify a deployed account.
+`npm run check` covers both transport adapters, scoped discovery, cross-account isolation, missing credentials, origin validation, idempotency, concurrent writes, lost responses, rollback, partial selection, full-text retrieval, history, page rollover, bookmarks, trash and restore, stable export pagination, upload ownership and persistence across local runtime restarts. The Access tests use a local signing key, a simulated JWKS endpoint and an isolated production bundle. They cover owner validation, rejected form origins, browser-bound consent, refresh, revocation and a shared viewer/MCP page. Tests use synthetic data and never modify a deployed account.

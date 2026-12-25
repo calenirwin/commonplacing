@@ -4,14 +4,15 @@ Keep a private book of passages, questions and observations. Save a thought from
 
 ## Use your book
 
-Tap the pen or press `N` to start a note. Choose **Done** or press `Cmd/Ctrl + Enter` to save. The illustrated *Field Notes* sample stays separate. Your first note opens on page 1 of your own book.
+The reader opens to a list of notes and one reading pane. Hide the list to read without distractions. On a phone, use the back arrow to see the list. The illustrated *Field Notes* sample is public on a standalone Worker. Sign in to open your private shelf. The sample never enters a search of your own books, an export or an MCP response.
 
-- **Read** with the arrows or swipe. Tap the book title for the chronological list and bookmarks. Tap a page number to jump.
-- **Find** a note with the magnifying glass, `/` or `Cmd/Ctrl + K`. Use the filter icon to narrow the results.
-- **Edit** by tapping a note. The editor toolbar opens photos, topics, source, note type and Markdown preview. Use `==double equals==` for highlights. Each note can include one JPG, PNG or WebP up to 5 MB.
-- **Bookmark** from the page menu. A ribbon marks the page. That menu also has topic links, a private link to the page, revision history and trash.
-- **Organize** by tapping the wordmark to open the bookshelf. A book holds 96 pages by default. Long notes scroll within their page. A full current book continues in a new volume.
-- **Customize** under **More → Appearance**. Choose the paper, typeface, text size and theme. **More** also opens drafts, exports and the MCP connector.
+- **Write** with the pen or press `N`. Choose **Done** or press `Cmd/Ctrl + Enter`. Your first note opens on page 1 of your own book.
+- **Read** by choosing a note, using the arrows or swiping. Select the book icon or **More → Book view** to read a paper spread. Tap the title under the book for contents or a page number to jump. The layout button restores the list.
+- **Find** with the magnifying glass, `/` or `Cmd/Ctrl + K`. Filter by book or kind. The list filter shows bookmarked notes.
+- **Edit** by tapping the text. The editor toolbar opens photos, topics, source, note type and Markdown preview. Use `==double equals==` for highlights. Each note can include one JPG, PNG or WebP up to 5 MB.
+- **Revisit** a note with the bookmark button. **More** has a private page link, revision history, links between notes and trash. In Book view, use the page menu.
+- **Organize** from the wordmark or **More → Library**. The library includes drafts, recovery and export. A book holds 96 pages by default. A full book continues in a new volume.
+- **Customize** the typeface, text size and theme under **More → Appearance**. Switch to Book view to change the paper.
 
 ## Run locally
 
@@ -36,7 +37,14 @@ This type-checks the Worker code, builds the reader, dry-runs both Wrangler bund
 
 Open **More → MCP connector** and choose a client. In the private ChatGPT Site, select Commonplacing in ChatGPT Plugins or Codex. If needed, find it under **Plugins → Personal → Created by you**. Ask “Show me my Commonplacing books” to test the connection.
 
-A separate [Cloudflare deployment](docs/ARCHITECTURE.md#separate-cloudflare-account) supplies an HTTPS MCP URL for [ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt), [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) and [Gemini](https://support.google.com/gemini/answer/17209137). Copy the URL from that deployment’s MCP connector panel. Sign in with the same Google account for the reader and each client. This deployment has its own books. The private Site and local development instance each keep separate data.
+A [standalone Cloudflare deployment](docs/ARCHITECTURE.md#separate-cloudflare-account) supplies a public HTTPS endpoint with private books for [ChatGPT](https://developers.openai.com/plugins/deploy/connect-chatgpt), [Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) and [Gemini](https://support.google.com/gemini/answer/17209137). The managed Site, local server and Cloudflare deployment each keep separate records.
+
+1. Open **More → MCP connector** or visit `/#connect` on your Worker. Copy the server URL ending in `/mcp`.
+2. In [ChatGPT Plugins](https://chatgpt.com/plugins), choose **+ → Add custom MCP server**. Use a distinct name if you already have the managed Site. Enter the URL, use OAuth, review the connection and create the plugin.
+3. Verify the client and return domain. Choose **Select all** for all 18 tools and refresh tokens, or grant a subset. Select **Allow access** and use the same account as the viewer.
+4. In a new conversation, select the plugin with `@` and ask “Show me my Commonplacing books.” Check the title and page count against the reader.
+
+To revoke a client, open **More → MCP connector → Connected apps** and disconnect it. Signing out of the reader ends the reader session only. Your identity provider may still have an active browser session.
 
 Example requests for a connected client
 

@@ -17,6 +17,10 @@ const assets = {
     "text/javascript; charset=utf-8",
     Buffer.from(app.outputFiles[0].contents).toString("base64"),
   ],
+  "/consent.js": [
+    "text/javascript; charset=utf-8",
+    await read("web/consent.js"),
+  ],
   "/paper.css": ["text/css; charset=utf-8", await read("web/paper.css")],
   "/chickadee.webp": ["image/webp", await read("web/chickadee.webp")],
   "/wordmark.svg": ["image/svg+xml", await read("web/wordmark.svg")],

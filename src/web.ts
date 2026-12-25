@@ -42,11 +42,22 @@ export async function web(
           ...headers,
           "Content-Type": type,
           "Cache-Control":
-            path === "/" ? "private, no-store" : "private, no-cache",
+            path === "/"
+              ? "private, no-store"
+              : /\.(?:woff2|svg|webp)$/.test(path)
+                ? "public, max-age=86400"
+                : "private, no-cache",
         },
       },
     );
   }
+  if (
+    !owner &&
+    mode === "oauth" &&
+    path === "/api/session" &&
+    req.method === "GET"
+  )
+    return json({ ok: true, mode: "preview" });
   if (!owner) return error("Sign in to open your book.", 401);
   if (req.method === "GET" && path === "/api/session")
     return json({ ok: true, mode });
