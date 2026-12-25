@@ -4,14 +4,14 @@ Keep a private book of passages, questions and observations. Save a thought from
 
 ## Use your book
 
-The reader opens to a list of notes and one reading pane. Hide the list to read without distractions. On a phone, use the back arrow to see the list. The illustrated *Field Notes* sample is public on a standalone Worker. Sign in to open your private shelf. The sample never enters a search of your own books, an export or an MCP response.
+Open the blue notebook to resume reading, use the grid for the shelf or contents, and press + to write. The wordmark takes you home. On a phone, use the back arrow in the reader to see the list. *My notes* is a public sample on the standalone Worker. Sign in to open your private shelf. The sample never enters a search of your own books, an export or an MCP response.
 
 - **Write** with the pen or press `N`. Choose **Done** or press `Cmd/Ctrl + Enter`. Your first note opens on page 1 of your own book.
 - **Read** by choosing a note, using the arrows or swiping. Select the book icon or **More → Book view** to read a paper spread. Tap the title under the book for contents or a page number to jump. The layout button restores the list.
 - **Find** with the magnifying glass, `/` or `Cmd/Ctrl + K`. Filter by book or kind. The list filter shows bookmarked notes.
 - **Edit** by tapping the text. The editor toolbar opens photos, topics, source, note type and Markdown preview. Use `==double equals==` for highlights. Each note can include one JPG, PNG or WebP up to 5 MB.
 - **Revisit** a note with the bookmark button. **More** has a private page link, revision history, links between notes and trash. In Book view, use the page menu.
-- **Organize** from the wordmark or **More → Library**. The library includes drafts, recovery and export. A book holds 96 pages by default. A full book continues in a new volume.
+- **Organize** from the grid or **More → Library**. The library includes drafts, recovery and export. A book holds 96 pages by default. A full book continues in a new volume.
 - **Customize** the typeface, text size and theme under **More → Appearance**. Switch to Book view to change the paper.
 
 ## Run locally
@@ -67,4 +67,4 @@ Example requests for a connected client
 
 Every write takes a unique `key`. Reuse it with the same arguments if a response is lost. A receipt includes the saved entry ID, volume and page. The [agent instructions](skills/commonplacing/SKILL.md) cover attribution and selective capture.
 
-The reader uses Source Serif 4, DM Sans and Caveat. Fonts and their licenses are served locally, with the license text available at `/fonts.txt`. The sample includes an original generated chickadee illustration. No analytics or external image fetches are required.
+The reader uses Source Serif 4, DM Sans and Caveat. Fonts and their licenses are served locally, with the license text available at `/fonts.txt`. The cover uses an original blue notebook render. No analytics or external image fetches are required.

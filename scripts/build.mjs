@@ -22,7 +22,7 @@ const assets = {
     await read("web/consent.js"),
   ],
   "/paper.css": ["text/css; charset=utf-8", await read("web/paper.css")],
-  "/chickadee.webp": ["image/webp", await read("web/chickadee.webp")],
+  "/notebook.webp": ["image/webp", await read("web/notebook.webp")],
   "/wordmark.svg": ["image/svg+xml", await read("web/wordmark.svg")],
   "/mark.svg": ["image/svg+xml", await read("web/mark.svg")],
 };

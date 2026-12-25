@@ -94,7 +94,7 @@ test("Sites discovery, valid tool schemas, restrictions on user data and browser
     "/",
     "/paper.css",
     "/reader.js",
-    "/chickadee.webp",
+    "/notebook.webp",
     "/wordmark.svg",
     "/mark.svg",
     "/book.woff2",
@@ -234,7 +234,7 @@ test("Concurrent saves serialize without duplicate pages and concurrent retries 
   );
 });
 test("Uploaded photos are scoped to the account and cannot be attached by another reader", async () => {
-  const buffer = await fs.readFile("web/chickadee.webp");
+  const buffer = await fs.readFile("web/notebook.webp");
   const upload = (body) =>
     dispatch("/api/image", {
       method: "POST",

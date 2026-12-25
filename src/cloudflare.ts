@@ -74,10 +74,10 @@ function consentPage(c: ConsentDescription, handle: string) {
     .join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Connect · Commonplacing</title><link rel="icon" href="/mark.svg">
+  <title>Connect · Commonplacing</title><link rel="icon" href="/notebook.webp">
   <link rel="stylesheet" href="/paper.css"><script defer src="/consent.js"></script></head>
   <body class="consent"><main>
-    <img src="/wordmark.svg" width="175" alt="Commonplacing">
+    <img src="/wordmark.svg?v=2" width="175" alt="Commonplacing">
     <h1>Connect ${esc(c.clientName)}?</h1>
     <p>${c.clientDomain ? "Published by <b>" + esc(c.clientDomain) + "</b>" : "The app supplied this name"}. Access returns to <b>${esc(c.redirectHost)}</b>.</p>
     ${c.redirectIsLoopback ? "<p>Continue only if you started this connection on your device.</p>" : ""}

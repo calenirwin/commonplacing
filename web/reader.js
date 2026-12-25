@@ -2,6 +2,9 @@ import { marked } from "marked";
 import { sourceForSave, connectorInfo } from "./notebook.js";
 import DOMPurify from "dompurify";
 import {
+  LayoutGrid,
+  ArrowLeft,
+  ArrowRight,
   LibraryBig,
   PanelLeftClose,
   PanelLeftOpen,
@@ -52,6 +55,9 @@ const esc = (v = "") =>
   String(v ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const uuid = () => crypto.randomUUID();
 const icons = {
+  LayoutGrid,
+  ArrowLeft,
+  ArrowRight,
   LibraryBig,
   PanelLeftClose,
   PanelLeftOpen,
@@ -197,7 +203,7 @@ const prefs = {
     } catch {}
   },
 };
-let font = prefs.get("font", "serif"),
+let font = prefs.get("font", "sans"),
   size = prefs.get("size", 1),
   dark = prefs.get("dark", false);
 const sample = [
@@ -216,8 +222,12 @@ I wonder how much of a familiar place I’ve stopped seeing. Tomorrow I’ll tak
   [
     "2026-10-13",
     "observation",
-    ["birds", "field notes"],
-    `He stayed on the branch for the length of one breath. Long enough to see that the black of his cap and the black of his throat never quite meet.`,
+    ["music", "memory"],
+    `# A familiar sound
+
+I knew which record it was before the first note. The faint hiss at the beginning gave it away.
+
+I wonder how much of a song I remember is the room where I first heard it.`,
   ],
   [
     "2026-10-15",
@@ -308,7 +318,7 @@ The pear tree is nearly bare now. I can see the neighbour’s kitchen through th
 }));
 const specimen = {
   volume: 0,
-  title: "Field Notes",
+  title: "My notes",
   pages: sample.length,
   saved: sample.length,
   capacity: 96,
@@ -455,23 +465,99 @@ let collapsed = prefs.get("sidebar-hidden", false);
 let showingList = false,
   onlyMarked = false;
 const narrow = matchMedia("(max-width: 760px)");
-const previewBird =
-  '<img class="ink-bird" src="/chickadee.webp" alt="A chickadee perched on a rose branch" width="880" height="587">';
+let atHome = false;
+function availableBooks() {
+  return guest() ? [specimen] : shelf.volumes;
+}
+
+// Opening the cover only needs the shelf summary. Fetch note bodies on entry.
+function showCover(n) {
+  const volumes = availableBooks();
+  book =
+    volumes.find((v) => v.volume === n) || volumeOf(shelf.active) || volumes[0];
+  ++turnSeq;
+  atHome = true;
+  showingList = false;
+  onlyMarked = false;
+  items = guest() ? sample : [];
+  pages = [];
+  page = focusPage = prefs.get(
+    "place-" + book.volume,
+    book.volume ? book.pages || 1 : 1,
+  );
+  const i = volumes.indexOf(book),
+    count = book.saved,
+    more = volumes.length > 1;
+  const start = Math.max(0, Math.min(i - 3, volumes.length - 7));
+  const dots = more
+    ? volumes
+        .slice(start, start + 7)
+        .map((v) =>
+          btn(
+            "cover",
+            null,
+            v.title,
+            "icon position",
+            `data-vol="${v.volume}" aria-current="${v === book}"`,
+          ),
+        )
+        .join("")
+    : "";
+  const label = esc(book.title);
+  app.innerHTML = `<header class="collection-head">${logo(guest() ? "index" : "shelf")}
+    ${btn("options", "Ellipsis", "More options", "icon options", 'aria-haspopup="dialog"')}</header>
+  <main class="collection-home">
+    <div class="scene">
+      ${more ? btn("prev-cover", "ArrowLeft", "Previous notebook", "icon cycle") : ""}
+      <button class="object" data-do="read" aria-label="Open ${label}"><img draggable="false" alt="" src="/notebook.webp" width="570" height="800" fetchpriority="high"></button>
+      ${more ? btn("next-cover", "ArrowRight", "Next notebook", "icon cycle") : ""}
+    </div>
+    <div class="caption" aria-live="polite" aria-atomic="true">
+      <h1><button class="name" data-do="read"><span>${label}</span>${icon("ArrowUpRight", 24)}</button></h1>
+      <span class="collection-count">${count.toLocaleString()} ${count === 1 ? "note" : "notes"}</span>
+    </div>
+    <div class="positions">${dots}</div>
+    <div class="dock" role="group" aria-label="Collection tools">
+      ${guest() ? btn("index", "LayoutGrid", "All notes") : btn("shelf", "LayoutGrid", "All notebooks")}
+      ${btn("new", "Plus", "New note", "icon create")}
+      ${btn("search", "Search", "Search notes")}
+    </div>
+  </main>`;
+  app.setAttribute("aria-busy", "false");
+}
+function cycleCover(delta) {
+  const all = availableBooks();
+  if (all.length < 2) return;
+  const control = document.activeElement?.dataset?.do;
+  showCover(all[(all.indexOf(book) + delta + all.length) % all.length].volume);
+  if (["prev-cover", "next-cover"].includes(control))
+    app.querySelector(`[data-do="${control}"]`)?.focus({ preventScroll: true });
+}
+function homeOptions(anchor) {
+  popover(
+    "More options",
+    `${guest() ? loginLink() : btn("library", "LibraryBig", "Library", "menuitem") + btn("create", "BookPlus", "New notebook", "menuitem")}
+    ${btn("appearance", "Settings2", "Appearance", "menuitem")}
+    ${btn("guide", "Plug", "MCP connector", "menuitem")}`,
+    anchor,
+  );
+}
+function home() {
+  close();
+  history.replaceState(null, "", location.pathname);
+  showCover(book.volume);
+}
 function loginLink() {
   const dest = location.hash.match(/^#book\/(\d+\/\d+)$/);
   return `<a class="primary sign-in" target="_top" href="/login${dest ? "?book=" + encodeURIComponent(dest[1]) : ""}">Sign in</a>`;
 }
 function logo(action) {
-  const label = guest() ? "Field Notes" : "Bookshelf";
-  return `<button class="word" data-do="${action}" aria-label="Commonplacing · ${label}"><img src="/wordmark.svg" alt="Commonplacing" width="184" height="37"></button>`;
+  return `<button class="word" data-do="${action}" aria-label="Commonplacing · ${action === "home" ? "Home" : guest() ? "All notes" : "Bookshelf"}"><img src="/wordmark.svg?v=2" alt="Commonplacing" width="184" height="25"></button>`;
 }
 function listPreview(e) {
   const lines = e.excerpt.trim().split(/\n+/);
-  const bird = e.sample && e.page === 2;
-  const title = bird ? "Black-capped chickadee" : shorten(lines[0], 65);
-  const rest = bird
-    ? lines[0]
-    : lines[1] || (lines[0].length > 65 ? lines[0].slice(65) : "");
+  const title = shorten(lines[0], 65);
+  const rest = lines[1] || (lines[0].length > 65 ? lines[0].slice(65) : "");
   const hint = shorten(rest.replace(/^\s*(?:[-*]|\d+\.)\s+/, ""), 90);
   const day = new Date(e.created_at).toLocaleDateString("en-US", {
     month: "short",
@@ -497,7 +583,7 @@ function toolbar() {
   return `<header class="reading-tools">
   ${btn("sidebar", "PanelLeftOpen", "Show notes", "icon reveal")}
   ${btn("sidebar", "ChevronLeft", "All notes", "icon mobile-list", "", 23)}
-  <span class="compact-word">${logo(guest() ? "sidebar" : "shelf")}</span>
+  <span class="compact-word">${logo("home")}</span>
   <span class="space"></span>
   ${btn("switch-view", "BookOpen", "Book view", "icon switch-book", "", 21)}
   ${noteMark}
@@ -506,9 +592,9 @@ function toolbar() {
   </header>`;
 }
 function sidebar() {
-  const heading = book.volume ? book.title : "Field Notes";
+  const heading = book.title;
   return `<aside class="sidebar" aria-label="Notes">
-    <div class="rail-title">${logo(guest() ? "index" : "shelf")}<span class="space"></span>
+    <div class="rail-title">${logo("home")}<span class="space"></span>
     ${btn("sidebar", "PanelLeftClose", "Hide notes", "icon hide-panel", "", 20)}
     ${btn("sidebar", "ChevronRight", "Return to note", "icon mobile-close", "", 22)}</div>
     <div class="book-select">
@@ -525,12 +611,11 @@ function sidebar() {
 function noteView(e) {
   if (!e && items.length === 0 && (!book.pages || !book.saved))
     return `<div class="empty-note">
-    ${previewBird}<h1>${esc(book.title)}</h1>
+    <img src="/notebook.webp" width="125" alt=""><h1>${esc(book.title)}</h1>
     ${btn("new", "SquarePen", "New note", "primary", "", 18)}
     ${shelf.trashed ? btn("trash-list", "Trash2", "Trash", "link-button") : ""}</div>`;
   if (!e)
     return `<div class="empty-note">${btn("trash-list", "Trash2", "View trash", "quiet")}</div>`;
-  const bird = e.sample && e.page === 2;
   const date = new Date(e.created_at).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
@@ -539,19 +624,16 @@ function noteView(e) {
   const photo = e.image_id
     ? `<button data-do="enlarge" class="photo"><img src="/images/${esc(e.image_id)}" alt="Attached image"></button>`
     : "";
-  const subject = bird
-    ? `<h1>Black-capped chickadee</h1><figure>${previewBird}<figcaption>Poecile atricapillus</figcaption></figure>`
-    : "";
   const tags = e.topics
     .map(
       (t) =>
         `<button data-do="topic" data-topic="${esc(t)}"><span>#</span>${esc(t)}</button>`,
     )
     .join("");
-  return `<article class="note-page ${bird ? "specimen" : ""}" aria-label="Note ${e.page}">
+  return `<article class="note-page" aria-label="Note ${e.page}">
     <time datetime="${esc(e.created_at)}">${esc(date)}${guest() ? '<span class="mobile-sample"> · Sample book</span>' : ""}</time>
     <div class="note-body ${e.sample ? "" : "editable"}">
-      ${subject}${photo}
+      ${photo}
       <div class="md ${e.kind === "quotation" ? "quote" : ""}">${markdown(e.body)}</div>${sourceLine(e.source)}
     </div>
     ${tags ? `<div class="note-tags">${tags}</div>` : ""}
@@ -585,7 +667,7 @@ function toggleSidebar() {
 }
 
 const header = () => `<header class="top">
- ${logo(guest() ? "index" : "shelf")}
+ ${logo("home")}
  <div class="space"></div>
  ${btn("switch-view", "PanelsTopLeft", "Notes view", "icon", "", 21)}
  ${btn("search", "Search", "Search", "icon", 'aria-keyshortcuts="Meta+k Control+k"', 22)}
@@ -608,13 +690,11 @@ function pageHtml(e, num, side) {
     }
     ${num <= book.pages ? folio : ""}</section>`;
   }
-  const bird = e.sample && num === 2;
-  return `<section aria-label="Page ${num}" class="leaf ${side} ${bird ? "bird" : ""}" data-id="${e.entry_id}">
+  return `<section aria-label="Page ${num}" class="leaf ${side}" data-id="${e.entry_id}">
   ${e.bookmarked ? ribbon(num) : ""}
   <div class="date"><time datetime="${e.created_at}">${when(e.created_at)}</time>
   ${btn("details", "Ellipsis", "Page " + num + " options", "icon")}</div>
   <div class="writing" tabindex="0" aria-label="Page ${num} text">
-   ${bird ? `<figure><img draggable="false" alt="Ink sketch of a chickadee perched on a rose branch" src="/chickadee.webp"><figcaption>Black-capped chickadee</figcaption></figure>` : ""}
    ${e.image_id ? `<button data-do="enlarge" class="photo"><img src="/images/${e.image_id}" alt="Attached image"></button>` : ""}
    <div class="md ${e.kind === "quotation" ? "quote" : ""}">${markdown(e.body)}</div>${sourceLine(e.source)}
   </div>
@@ -643,7 +723,7 @@ async function openBook(n, pos, dir = 0, reload = false) {
   const index =
     b.volume === 0
       ? sample
-      : !reload && book === b
+      : !atHome && !reload && book === b
         ? items
         : (await api("contents", { volume: b.volume })).entries;
   const focus = Math.max(
@@ -670,6 +750,13 @@ async function openBook(n, pos, dir = 0, reload = false) {
   if (seq !== turnSeq) return;
   if (book !== b || !index.some((e) => e.page === p && e.bookmarked))
     onlyMarked = false;
+  if (atHome && !location.hash.startsWith("#book/"))
+    history.pushState(
+      null,
+      "",
+      b.volume ? "#book/" + b.volume + "/" + nearest : "#notes",
+    );
+  atHome = false;
   book = b;
   items = index;
   page = p;
@@ -748,10 +835,7 @@ function popover(title, body, anchor) {
   modal.style.top = y + "px";
 }
 function listItem(e, action = "jump") {
-  const text =
-    e.sample && e.page === 2
-      ? "# Black-capped chickadee\n" + e.body
-      : e.excerpt || e.body;
+  const text = e.excerpt || e.body;
   const first = shorten(text, 90);
   const excerpt = shorten(text.slice(text.indexOf("\n") + 1).trim(), 90);
   const second =
@@ -1175,13 +1259,7 @@ async function find(offset = 0) {
           entries: sample.filter(
             (e) =>
               (!k || k === e.kind) &&
-              [
-                e.body,
-                ...e.topics,
-                e.page === 2
-                  ? "Black-capped chickadee Poecile atricapillus"
-                  : "",
-              ]
+              [e.body, ...e.topics]
                 .join(" ")
                 .toLowerCase()
                 .includes(query.toLowerCase()),
@@ -1365,6 +1443,19 @@ async function action(b) {
     : pages.find((e) => e && e.entry_id === b.closest(".leaf")?.dataset.id);
   const r = rows[Number(b.closest("[data-index]")?.dataset.index)];
   switch (a) {
+    case "home":
+      return home();
+    case "options":
+      return homeOptions(b);
+    case "read":
+      return openBook(book.volume);
+    case "cover":
+      showCover(vol);
+      return $(".position[aria-current=true]")?.focus({ preventScroll: true });
+    case "prev-cover":
+      return cycleCover(-1);
+    case "next-cover":
+      return cycleCover(1);
     case "close":
       return close();
     case "more":
@@ -1464,7 +1555,7 @@ async function action(b) {
         }
       }
       if (book === selected)
-        app.querySelector(".leaves").classList.replace(selected.paper, val);
+        app.querySelector(".leaves")?.classList.replace(selected.paper, val);
       selected.paper = val;
       if (did === dialogId) close();
       return;
@@ -1490,6 +1581,12 @@ async function action(b) {
         "wide",
       );
     case "new":
+      if (guest())
+        return sheet(
+          "New note",
+          `<p>Sign in to save notes in your own notebook.</p>${loginLink()}`,
+          "small",
+        );
       showingList = false;
       return edit();
     case "edit-detail":
@@ -1746,10 +1843,13 @@ document.addEventListener("keydown", (e) => {
   if (e.metaKey || e.ctrlKey) return;
   if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
     e.preventDefault();
+    if (atHome) return cycleCover(e.key === "ArrowRight" ? 1 : -1);
     turn(e.key === "ArrowRight" ? 1 : -1)?.catch(showError);
   }
-  if (e.key === "Escape" && !bookView && showingList && narrow.matches)
-    toggleSidebar();
+  if (e.key === "Escape" && !atHome) {
+    if (!bookView && showingList && narrow.matches) toggleSidebar();
+    else home();
+  }
   if (e.key === "n" && !guest()) {
     e.preventDefault();
     edit();
@@ -1764,7 +1864,8 @@ app.addEventListener(
   "touchstart",
   (e) => {
     start =
-      e.touches.length === 1 && e.target.closest(".leaf,.note-scroll")
+      e.touches.length === 1 &&
+      e.target.closest(".leaf,.note-scroll,.collection-home")
         ? e.touches[0]
         : null;
   },
@@ -1777,13 +1878,15 @@ app.addEventListener(
     const dx = e.changedTouches[0].clientX - start.clientX,
       dy = e.changedTouches[0].clientY - start.clientY;
     if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 2)
-      turn(dx < 0 ? 1 : -1)?.catch(showError);
+      if (atHome) cycleCover(dx < 0 ? 1 : -1);
+      else turn(dx < 0 ? 1 : -1)?.catch(showError);
     start = null;
   },
   { passive: true },
 );
 single.addEventListener("change", () => {
-  if (book && bookView) openBook(book.volume, focusPage).catch(showError);
+  if (!atHome && book && bookView)
+    openBook(book.volume, focusPage).catch(showError);
 });
 let polling = false;
 async function sync() {
@@ -1807,6 +1910,7 @@ async function sync() {
       (book.volume === 0 || (book.volume === shelf.active && followLatest));
     const before = shelf;
     shelf = next;
+    if (atHome) return showCover(book.volume);
     try {
       await openBook(
         follow ? next.active : book.volume,
@@ -1827,7 +1931,10 @@ async function sync() {
 }
 window.addEventListener("hashchange", () => {
   const route = location.hash.match(/^#book\/(\d+)\/(\d+)$/);
-  if (location.hash === "#connect" && book && !modal.open) guide();
+  if (!book || modal.open) return;
+  if (!location.hash) return showCover(book.volume);
+  if (location.hash === "#notes") return openBook(0).catch(showError);
+  if (location.hash === "#connect") guide();
   if (route && !guest() && !modal.open)
     refresh(+route[1], +route[2]).catch(showError);
 });
@@ -1840,7 +1947,8 @@ async function boot() {
     mode = (await api("session")).mode;
     if (guest()) {
       shelf = { active: 0, volumes: [], drafts: 0, trashed: 0 };
-      await openBook(0, prefs.get("place-0", 2));
+      if (location.hash === "#notes") await openBook(0);
+      else showCover(0);
       if (location.hash === "#connect") guide();
       return;
     }
@@ -1856,11 +1964,12 @@ async function boot() {
           : (selected ?? shelf.active);
     const route = location.hash.match(/^#book\/(\d+)\/(\d+)$/);
     if (route && volumeOf(+route[1])) await openBook(+route[1], +route[2]);
-    else await openBook(v);
+    else if (location.hash === "#notes") await openBook(0);
+    else showCover(v);
     if (location.hash === "#connect") guide();
   } catch (error) {
     const unauth = error.status === 401;
-    app.innerHTML = `<main class="lock"><h1><img src="/wordmark.svg" width="236" alt="Commonplacing"></h1><p>${esc(error.message)}</p>${unauth ? `<a class="primary" target="_top" href="${location.hostname.endsWith(".chatgpt.site") ? "/signin-with-chatgpt?return_to=%2F" : "/login"}">Sign in</a>` : btn("retry", "RefreshCw", "Try again", "primary")}</main>`;
+    app.innerHTML = `<main class="lock"><h1><img src="/wordmark.svg?v=2" width="236" alt="Commonplacing"></h1><p>${esc(error.message)}</p>${unauth ? `<a class="primary" target="_top" href="${location.hostname.endsWith(".chatgpt.site") ? "/signin-with-chatgpt?return_to=%2F" : "/login"}">Sign in</a>` : btn("retry", "RefreshCw", "Try again", "primary")}</main>`;
   }
 }
 boot();
